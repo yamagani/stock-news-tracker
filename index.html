@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock News Tracker</title>
+  <style>
+    /* =========================================================
+       CSS VARIABLES & THEME
+    ========================================================= */
+    :root {
+      --bg:           #f5f6fa;
+      --surface:      #ffffff;
+      --surface2:     #f0f1f5;
+      --border:       #e2e4ea;
+      --text:         #1a1d2e;
+      --text-muted:   #6b7280;
+      --accent:       #2563eb;
+      --accent-soft:  #dbeafe;
+      --green:        #16a34a;
+      --green-soft:   #dcfce7;
+      --red:          #dc2626;
+      --red-soft:     #fee2e2;
+      --amber:        #d97706;
+      --amber-soft:   #fef3c7;
+      --gray-soft:    #f3f4f6;
+      --chip-text:    #fff;
+      --shadow:       none;
+    }
+    [data-theme="dark"] {
+      --bg:           #0f1117;
+      --surface:      #1a1d2e;
+      --surface2:     #242740;
+      --border:       #2e3147;
+      --text:         #e8eaf0;
+      --text-muted:   #8b91a8;
+      --accent:       #3b82f6;
+      --accent-soft:  #1e3a5f;
+      --green:        #22c55e;
+      --green-soft:   #14532d;
+      --red:          #ef4444;
+      --red-soft:     #7f1d1d;
+      --amber:        #f59e0b;
+      --amber-soft:   #78350f;
+      --gray-soft:    #2e3147;
+    }
+
+    /* =========================================================
+       RESET & BASE
+    ========================================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      font: inherit;
+      color: inherit;
+    }
+    input {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+    input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    select {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+    /* =========================================================
+       LAYOUT
+    ========================================================= */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .app-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      flex: 1;
+      min-width: 160px;
+    }
+    .app-title span { color: var(--accent); }
+    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .main-content { max-width: 1200px; margin: 0 auto; padding: 16px; }
+
+    /* =========================================================
+       CONFIG BOX
+    ========================================================= */
+    .config-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .config-box h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-bottom: 10px;
+    }
+    .config-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .config-row label { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+    .config-row input { flex: 1; min-width: 240px; font-size: 13px; font-family: monospace; }
+    .config-note { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+    .config-note a { font-size: 12px; }
+
+    /* =========================================================
+       ALERT BANNER
+    ========================================================= */
+    #alertBanner {
+      background: var(--amber-soft);
+      border: 1px solid var(--amber);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+    #alertBanner.visible { display: flex; }
+    #alertBanner strong { color: var(--amber); }
+    #alertBanner .dismiss { margin-left: auto; font-size: 16px; line-height: 1; color: var(--amber); }
+
+    /* =========================================================
+       STATS BAR
+    ========================================================= */
+    .stats-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .stat-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .stat-chip strong { color: var(--text); font-size: 13px; }
+
+    /* =========================================================
+       SECTOR TABS
+    ========================================================= */
+    .sector-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 4px;
+    }
+    .tab-btn {
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      transition: background .15s, color .15s;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { background: var(--surface2); color: var(--text); }
+    .tab-btn.active { color: var(--chip-text); border-color: transparent; }
+
+    /* =========================================================
+       SECTOR COLORS (chip + active tab bg)
+    ========================================================= */
+    .s-all       { background: #6366f1; }
+    .s-tech      { background: #2563eb; }
+    .s-comm      { background: #7c3aed; }
+    .s-cyclical  { background: #db2777; }
+    .s-defensive { background: #059669; }
+    .s-fin       { background: #0891b2; }
+    .s-health    { background: #16a34a; }
+    .s-ind       { background: #d97706; }
+    .s-energy    { background: #b45309; }
+    .s-util      { background: #0f766e; }
+    .s-re        { background: #6d28d9; }
+    .s-mat       { background: #65a30d; }
+    .s-growth    { background: #e11d48; }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    /* =========================================================
+       TICKER CHIPS STRIP
+    ========================================================= */
+    .ticker-strip {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .ticker-chip {
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: opacity .15s;
+      color: #fff;
+    }
+    .ticker-chip.muted {
+      opacity: .35;
+    }
+    .ticker-add-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      padding: 0 12px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      margin-top: -8px;
+    }
+    .ticker-add-row input { font-size: 12px; padding: 4px 8px; width: 120px; text-transform: uppercase; }
+    .btn-small {
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+    }
+    .btn-small:hover { opacity: .85; }
+    .btn-small.secondary {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* =========================================================
+       FILTER ROW
+    ========================================================= */
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .filter-row select { font-size: 12px; padding: 5px 8px; }
+    .toggle-btn {
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+    }
+    .toggle-btn.on {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 700;
+    }
+    .export-btn {
+      margin-left: auto;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+    }
+    .export-btn:hover { background: var(--surface2); color: var(--text); }
+
+    /* =========================================================
+       NEWS GRID
+    ========================================================= */
+    #newsGrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 10px;
+    }
+    .news-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color .15s;
+    }
+    .news-card.alert-card {
+      border-left: 3px solid var(--amber);
+    }
+    .news-card:hover { border-color: var(--accent); }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .card-headline {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--text);
+    }
+    .card-headline a { color: var(--text); }
+    .card-headline a:hover { color: var(--accent); text-decoration: none; }
+    .card-snippet {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-footer {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+    .card-footer .dot { opacity: .4; }
+    .sentiment-pos { background: var(--green); }
+    .sentiment-neg { background: var(--red); }
+    .sentiment-neu { background: #6b7280; }
+    .badge-alert { background: var(--amber); }
+    .badge-keyword {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 8px;
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid var(--amber);
+    }
+
+    /* =========================================================
+       EMPTY / LOADING STATES
+    ========================================================= */
+    .state-msg {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+    .spinner {
+      width: 28px; height: 28px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* =========================================================
+       HEADER BUTTONS
+    ========================================================= */
+    .icon-btn {
+      width: 32px; height: 32px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 15px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .icon-btn:hover { background: var(--surface2); color: var(--text); }
+    .refresh-btn {
+      padding: 5px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .refresh-btn:hover { background: var(--accent); color: #fff; }
+    #countdown { font-size: 11px; font-weight: 400; opacity: .8; }
+
+    /* =========================================================
+       RESPONSIVE
+    ========================================================= */
+    @media (max-width: 600px) {
+      .main-content { padding: 10px; }
+      #newsGrid { grid-template-columns: 1fr; }
+      .app-header { padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     HEADER
+============================================================ -->
+<header class="app-header">
+  <div class="app-title">&#x1F4CA; Stock <span>News</span> Tracker</div>
+  <div class="header-actions">
+    <button class="refresh-btn" id="refreshBtn" onclick="triggerRefresh()">
+      <span id="refreshIcon">&#x21BB;</span> Refresh
+      <span id="countdown"></span>
+    </button>
+    <button class="icon-btn" id="themeBtn" title="Toggle dark/light mode" onclick="toggleTheme()">&#x263C;</button>
+  </div>
+</header>
+
+<!-- ============================================================
+     MAIN CONTENT
+============================================================ -->
+<div class="main-content">
+
+  <!-- CONFIG BOX -->
+  <div class="config-box" id="configBox">
+    <h3>&#x2699; API Configuration</h3>
+    <div class="config-row">
+      <label for="apiKeyInput">Finnhub API Key:</label>
+      <input type="text" id="apiKeyInput" placeholder="Paste your free Finnhub API key here..." spellcheck="false" />
+      <button class="btn-small" onclick="saveApiKey()">Save Key</button>
+      <button class="btn-small secondary" onclick="toggleConfig()">Hide</button>
+    </div>
+    <div class="config-note">
+      Free key at <a href="https://finnhub.io" target="_blank" rel="noopener">finnhub.io</a> &mdash;
+      without a key, Yahoo Finance RSS is used as fallback.
+      Seeking Alpha headlines fetched via public API with attribution.
+    </div>
+  </div>
+
+  <!-- ALERT BANNER -->
+  <div id="alertBanner">
+    <strong>&#x1F514; Alerts:</strong>
+    <span id="alertBannerText"></span>
+    <button class="dismiss" onclick="dismissAlertBanner()" title="Dismiss">&#x00D7;</button>
+  </div>
+
+  <!-- STATS BAR -->
+  <div class="stats-bar">
+    <div class="stat-chip">Watching <strong id="statWatching">0</strong></div>
+    <div class="stat-chip">News today <strong id="statToday">0</strong></div>
+    <div class="stat-chip">&#x1F514; Alerts <strong id="statAlerts">0</strong></div>
+    <div class="stat-chip">Source <strong id="statSource">—</strong></div>
+    <div class="stat-chip">Last refresh <strong id="statLastRefresh">—</strong></div>
+  </div>
+
+  <!-- SECTOR TABS -->
+  <div class="sector-tabs" id="sectorTabs"></div>
+
+  <!-- TICKER CHIPS -->
+  <div class="ticker-strip" id="tickerStrip"></div>
+  <div class="ticker-add-row">
+    <input type="text" id="customTickerInput" placeholder="ADD TICKER" maxlength="8"
+           onkeydown="if(event.key==='Enter') addCustomTicker()" />
+    <button class="btn-small" onclick="addCustomTicker()">+ Add</button>
+    <button class="btn-small secondary" onclick="resetTickers()">Reset</button>
+    <button class="btn-small secondary" onclick="toggleConfigBox()">&#x2699; Config</button>
+  </div>
+
+  <!-- FILTER ROW -->
+  <div class="filter-row" style="margin-top:10px;">
+    <select id="sentimentFilter" onchange="applyFilters()">
+      <option value="all">All sentiment</option>
+      <option value="positive">Positive</option>
+      <option value="negative">Negative</option>
+      <option value="neutral">Neutral</option>
+    </select>
+    <select id="sortOrder" onchange="applyFilters()">
+      <option value="time">Sort: Newest first</option>
+      <option value="ticker">Sort: Ticker A-Z</option>
+      <option value="sentiment">Sort: Sentiment</option>
+    </select>
+    <button class="toggle-btn" id="alertsOnlyBtn" onclick="toggleAlertsOnly()">&#x1F514; Alerts only</button>
+    <button class="export-btn" onclick="exportCSV()">&#x2B07; Export CSV</button>
+  </div>
+
+  <!-- NEWS GRID -->
+  <div id="newsGrid">
+    <div class="state-msg">
+      <div class="spinner"></div>
+      <div>Loading news&hellip;</div>
+    </div>
+  </div>
+
+</div><!-- /main-content -->
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+<script>
+'use strict';
+
+/* ============================================================
+   CONFIG — edit these defaults if you want to customise
+   the app without touching the UI.
+============================================================ */
+const CONFIG = {
+  // Auto-refresh interval in milliseconds (15 minutes)
+  REFRESH_INTERVAL_MS: 15 * 60 * 1000,
+
+  // API stagger delay between ticker requests (ms) — keeps free-tier usage safe
+  API_STAGGER_MS: 220,
+
+  // Finnhub: how many days back to fetch news
+  FINNHUB_DAYS_BACK: 2,
+
+  // Max articles to display per ticker (prevents one stock dominating)
+  MAX_PER_TICKER: 8,
+
+  // localStorage keys
+  LS_API_KEY:          'snt_apiKey',
+  LS_CUSTOM_TICKERS:   'snt_customTickers',
+  LS_MUTED_TICKERS:    'snt_mutedTickers',
+  LS_SEEN_IDS:         'snt_seenIds',
+  LS_THEME:            'snt_theme',
+  LS_DISMISSED_ALERTS: 'snt_dismissedAlerts',
+  LS_NOTIF_ASKED:      'snt_notifAsked',
+
+  // Alert trigger keywords (case-insensitive)
+  ALERT_KEYWORDS: [
+    'fda','adcom','earnings','beats','misses','guidance',
+    'upgrade','downgrade','acquisition','merger','sec',
+    'lawsuit','recall','buyback','dividend','investigation',
+    'warning','approval','rejected','deal','clinical trial',
+    'phase','pdufa','short','restatement','delisted','halt'
+  ],
+
+  // Positive sentiment keywords
+  POSITIVE_KEYWORDS: [
+    'beats','beat','record','upgrade','approval','approved',
+    'growth','surge','gain','profit','revenue','strong',
+    'buyback','dividend','raised','outperform','buy',
+    'partnership','award','launch','milestone','positive'
+  ],
+
+  // Negative sentiment keywords
+  NEGATIVE_KEYWORDS: [
+    'misses','miss','downgrade','recall','lawsuit','investigation',
+    'sec','halt','rejected','decline','loss','weak','warning',
+    'cut','reduce','selloff','sell','bear','negative',
+    'fine','penalty','probe','fraud','delay','restatement'
+  ],
+
+  // Sectors and their tickers + color class
+  SECTORS: [
+    { id: 'tech',      label: 'Technology',        cls: 's-tech',      tickers: ['NVDA','AAPL','MSFT','ORCL','AVGO'] },
+    { id: 'comm',      label: 'Communication',     cls: 's-comm',      tickers: ['GOOGL','META','NFLX','DIS','T'] },
+    { id: 'cyclical',  label: 'Consumer Cyclical',  cls: 's-cyclical',  tickers: ['AMZN','TSLA','HD','BKNG','NKE'] },
+    { id: 'defensive', label: 'Consumer Defensive', cls: 's-defensive', tickers: ['WMT','COST','PG','KO','PEP'] },
+    { id: 'fin',       label: 'Financials',         cls: 's-fin',       tickers: ['BRK.B','JPM','V','MA','BAC'] },
+    { id: 'health',    label: 'Healthcare',         cls: 's-health',    tickers: ['LLY','UNH','ABBV','TMO','MRK'] },
+    { id: 'ind',       label: 'Industrials',        cls: 's-ind',       tickers: ['GE','CAT','RTX','UNP','HON'] },
+    { id: 'energy',    label: 'Energy',             cls: 's-energy',    tickers: ['XOM','CVX','COP','SLB','WMB'] },
+    { id: 'util',      label: 'Utilities',          cls: 's-util',      tickers: ['NEE','SO','DUK','SRE','VST'] },
+    { id: 're',        label: 'Real Estate',        cls: 's-re',        tickers: ['PLD','AMT','EQIX','SPG','CBRE'] },
+    { id: 'mat',       label: 'Materials',          cls: 's-mat',       tickers: ['LIN','APD','SHW','FCX','NEM'] },
+    { id: 'growth',    label: 'Growth',             cls: 's-growth',    tickers: ['HIMS','APP','CRWD','PLTR','SNOW'] },
+  ],
+};
+
+/* ============================================================
+   STATE
+============================================================ */
+const state = {
+  apiKey:          '',
+  customTickers:   [],   // user-added tickers
+  mutedTickers:    new Set(),
+  seenIds:         new Set(),
+  dismissedAlerts: new Set(),
+  allNews:         [],   // full fetched dataset
+  filteredNews:    [],   // after filters applied
+  activeSector:    'all',
+  alertsOnly:      false,
+  sentimentFilter: 'all',
+  sortOrder:       'time',
+  refreshTimer:    null,
+  countdownTimer:  null,
+  nextRefresh:     0,
+  isLoading:       false,
+  notifPermission: 'default',
+  source:          '—',
+};
+
+/* ============================================================
+   HELPERS
+============================================================ */
+function getAllTickers() {
+  const base = CONFIG.SECTORS.flatMap(s => s.tickers);
+  return [...new Set([...base, ...state.customTickers])];
+}
+
+function getSectorForTicker(ticker) {
+  for (const s of CONFIG.SECTORS) {
+    if (s.tickers.includes(ticker)) return s;
+  }
+  // custom tickers get 'growth' styling
+  return CONFIG.SECTORS.find(s => s.id === 'growth') || CONFIG.SECTORS[0];
+}
+
+function formatTime(ts) {
+  // ts can be seconds (Finnhub) or ms (Date)
+  const d = ts > 1e12 ? new Date(ts) : new Date(ts * 1000);
+  const now = new Date();
+  const diff = Math.floor((now - d) / 1000);
+  if (diff < 60)   return 'just now';
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400)return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+}
+
+function isToday(ts) {
+  const d = ts > 1e12 ? new Date(ts) : new Date(ts * 1000);
+  const now = new Date();
+  return d.getFullYear() === now.getFullYear() &&
+         d.getMonth()    === now.getMonth()    &&
+         d.getDate()     === now.getDate();
+}
+
+function scoreText(text) {
+  const t = text.toLowerCase();
+  let pos = 0, neg = 0;
+  CONFIG.POSITIVE_KEYWORDS.forEach(k => { if (t.includes(k)) pos++; });
+  CONFIG.NEGATIVE_KEYWORDS.forEach(k => { if (t.includes(k)) neg++; });
+  if (pos > neg) return 'positive';
+  if (neg > pos) return 'negative';
+  return 'neutral';
+}
+
+function isAlert(text) {
+  const t = text.toLowerCase();
+  return CONFIG.ALERT_KEYWORDS.some(k => t.includes(k));
+}
+
+function matchedAlertKeywords(text) {
+  const t = text.toLowerCase();
+  return CONFIG.ALERT_KEYWORDS.filter(k => t.includes(k));
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+function articleId(item) {
+  return `${item.ticker}-${item.headline.slice(0,40)}`;
+}
+
+function loadLS(key, fallback) {
+  try { const v = localStorage.getItem(key); return v !== null ? JSON.parse(v) : fallback; }
+  catch { return fallback; }
+}
+
+function saveLS(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+
+/* ============================================================
+   INIT — load persisted state, build UI, start fetch
+============================================================ */
+function init() {
+  state.apiKey          = loadLS(CONFIG.LS_API_KEY, '');
+  state.customTickers   = loadLS(CONFIG.LS_CUSTOM_TICKERS, []);
+  state.mutedTickers    = new Set(loadLS(CONFIG.LS_MUTED_TICKERS, []));
+  state.seenIds         = new Set(loadLS(CONFIG.LS_SEEN_IDS, []));
+  state.dismissedAlerts = new Set(loadLS(CONFIG.LS_DISMISSED_ALERTS, []));
+
+  const savedTheme = loadLS(CONFIG.LS_THEME, 'light');
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  document.getElementById('themeBtn').textContent = savedTheme === 'dark' ? '☀' : '☾';
+
+  if (state.apiKey) {
+    document.getElementById('apiKeyInput').value = state.apiKey;
+    document.getElementById('configBox').style.display = 'none';
+  }
+
+  buildSectorTabs();
+  buildTickerStrip();
+  requestNotificationPermission();
+  triggerRefresh();
+}
+
+/* ============================================================
+   SECTOR TABS
+============================================================ */
+function buildSectorTabs() {
+  const el = document.getElementById('sectorTabs');
+  const all = [{ id: 'all', label: 'All', cls: 's-all' }, ...CONFIG.SECTORS];
+  el.innerHTML = all.map(s => `
+    <button class="tab-btn ${state.activeSector === s.id ? s.cls + ' active' : ''}"
+            data-sector="${s.id}" data-cls="${s.cls}"
+            onclick="setActiveSector('${s.id}','${s.cls}')">
+      ${escHtml(s.label)}
+    </button>`).join('');
+}
+
+function setActiveSector(id, cls) {
+  state.activeSector = id;
+  // update tab styles
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    const isActive = btn.dataset.sector === id;
+    btn.className = 'tab-btn' + (isActive ? ` ${btn.dataset.cls} active` : '');
+  });
+  applyFilters();
+}
+
+/* ============================================================
+   TICKER CHIPS
+============================================================ */
+function buildTickerStrip() {
+  const el = document.getElementById('tickerStrip');
+  const all = getAllTickers();
+  el.innerHTML = all.map(t => {
+    const sec = getSectorForTicker(t);
+    const muted = state.mutedTickers.has(t);
+    return `<span class="ticker-chip ${sec.cls} ${muted ? 'muted' : ''}"
+                  onclick="toggleTicker('${t}')" title="${muted ? 'Click to enable' : 'Click to mute'}"
+            >${escHtml(t)}</span>`;
+  }).join('');
+  document.getElementById('statWatching').textContent =
+    all.filter(t => !state.mutedTickers.has(t)).length;
+}
+
+function toggleTicker(ticker) {
+  if (state.mutedTickers.has(ticker)) {
+    state.mutedTickers.delete(ticker);
+  } else {
+    state.mutedTickers.add(ticker);
+  }
+  saveLS(CONFIG.LS_MUTED_TICKERS, [...state.mutedTickers]);
+  buildTickerStrip();
+  applyFilters();
+}
+
+function addCustomTicker() {
+  const input = document.getElementById('customTickerInput');
+  const t = input.value.trim().toUpperCase().replace(/[^A-Z.]/g, '');
+  if (!t) return;
+  if (getAllTickers().includes(t)) { input.value = ''; return; }
+  state.customTickers.push(t);
+  saveLS(CONFIG.LS_CUSTOM_TICKERS, state.customTickers);
+  buildTickerStrip();
+  input.value = '';
+  // fetch news for new ticker immediately
+  fetchNewsForTickers([t]).then(items => {
+    state.allNews = [...state.allNews, ...items];
+    applyFilters();
+  });
+}
+
+function resetTickers() {
+  state.customTickers = [];
+  state.mutedTickers  = new Set();
+  saveLS(CONFIG.LS_CUSTOM_TICKERS, []);
+  saveLS(CONFIG.LS_MUTED_TICKERS, []);
+  buildTickerStrip();
+  applyFilters();
+}
+
+/* ============================================================
+   API — FINNHUB
+============================================================ */
+async function fetchFinnhub(ticker) {
+  const to   = Math.floor(Date.now() / 1000);
+  const from = to - (CONFIG.FINNHUB_DAYS_BACK * 86400);
+  const url  = `https://finnhub.io/api/v1/company-news?symbol=${ticker}&from=${formatDateYMD(from)}&to=${formatDateYMD(to)}&token=${state.apiKey}`;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`Finnhub HTTP ${resp.status}`);
+  const data = await resp.json();
+  if (!Array.isArray(data)) throw new Error('Finnhub: unexpected response');
+  return data.slice(0, CONFIG.MAX_PER_TICKER).map(item => ({
+    id:        `fh-${item.id}`,
+    ticker,
+    headline:  item.headline || '',
+    snippet:   item.summary  || '',
+    url:       item.url      || '#',
+    time:      item.datetime, // seconds
+    source:    item.source   || 'Finnhub',
+    provider:  'finnhub',
+  }));
+}
+
+function formatDateYMD(tsSecs) {
+  const d = new Date(tsSecs * 1000);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const dd= String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${dd}`;
+}
+
+/* ============================================================
+   API — YAHOO FINANCE RSS (via allorigins)
+============================================================ */
+async function fetchYahooRSS(ticker) {
+  const feed = `https://feeds.finance.yahoo.com/rss/2.0/headline?s=${ticker}&region=US&lang=en-US`;
+  const proxy= `https://api.allorigins.win/get?url=${encodeURIComponent(feed)}`;
+  const resp = await fetch(proxy, { signal: AbortSignal.timeout(10000) });
+  if (!resp.ok) throw new Error(`allorigins HTTP ${resp.status}`);
+  const json = await resp.json();
+  const xml  = json.contents || '';
+  return parseRSS(xml, ticker, 'Yahoo Finance');
+}
+
+function parseRSS(xml, ticker, source) {
+  const parser = new DOMParser();
+  const doc    = parser.parseFromString(xml, 'text/xml');
+  const items  = Array.from(doc.querySelectorAll('item'));
+  return items.slice(0, CONFIG.MAX_PER_TICKER).map((item, i) => {
+    const headline = item.querySelector('title')?.textContent || '';
+    const link     = item.querySelector('link')?.textContent  || '#';
+    const snippet  = item.querySelector('description')?.textContent?.replace(/<[^>]*>/g,'') || '';
+    const pubDate  = item.querySelector('pubDate')?.textContent || '';
+    const ts       = pubDate ? Math.floor(new Date(pubDate).getTime() / 1000) : Math.floor(Date.now()/1000);
+    return {
+      id:       `yf-${ticker}-${i}-${ts}`,
+      ticker,
+      headline: headline.replace(/\s+/g,' ').trim(),
+      snippet:  snippet.replace(/\s+/g,' ').trim().slice(0, 200),
+      url:      link.trim(),
+      time:     ts,
+      source,
+      provider: 'yahoo',
+    };
+  });
+}
+
+/* ============================================================
+   API — SEEKING ALPHA (unofficial, via allorigins, with attribution)
+============================================================ */
+async function fetchSeekingAlpha(ticker) {
+  const saUrl = `https://seekingalpha.com/api/v3/news?filter[symbols]=${ticker}&filter[since]=0&filter[until]=0&include=author,primaryTickers,secondaryTickers&isMounting=false&page[size]=10&page[number]=1`;
+  const proxy = `https://api.allorigins.win/get?url=${encodeURIComponent(saUrl)}`;
+  const resp  = await fetch(proxy, { signal: AbortSignal.timeout(10000) });
+  if (!resp.ok) throw new Error(`SA HTTP ${resp.status}`);
+  const json  = await resp.json();
+  let parsed;
+  try { parsed = JSON.parse(json.contents); } catch { throw new Error('SA: parse error'); }
+  const items = parsed.data || [];
+  return items.slice(0, CONFIG.MAX_PER_TICKER).map((item, i) => {
+    const attrs = item.attributes || {};
+    const ts    = attrs.publishOn ? Math.floor(new Date(attrs.publishOn).getTime()/1000) : Math.floor(Date.now()/1000);
+    const slug  = attrs.uri || '';
+    return {
+      id:       `sa-${item.id || i}`,
+      ticker,
+      headline: attrs.title || '',
+      snippet:  attrs.summary || '(Full article on Seeking Alpha — subscription may be required)',
+      url:      slug ? `https://seekingalpha.com${slug}` : 'https://seekingalpha.com',
+      time:     ts,
+      source:   'Seeking Alpha',
+      provider: 'seekingalpha',
+    };
+  });
+}
+
+/* ============================================================
+   FETCH ORCHESTRATOR — tries sources in order with fallback
+============================================================ */
+async function fetchNewsForTicker(ticker) {
+  // Try Finnhub first if key present
+  if (state.apiKey) {
+    try {
+      const items = await fetchFinnhub(ticker);
+      if (items.length > 0) { state.source = 'Finnhub'; return items; }
+    } catch (e) {
+      console.warn(`Finnhub failed for ${ticker}:`, e.message);
+    }
+  }
+  // Fallback: Yahoo Finance RSS
+  try {
+    const items = await fetchYahooRSS(ticker);
+    if (items.length > 0) { if (!state.apiKey) state.source = 'Yahoo Finance'; return items; }
+  } catch (e) {
+    console.warn(`Yahoo RSS failed for ${ticker}:`, e.message);
+  }
+  // Last resort: Seeking Alpha unofficial
+  try {
+    const items = await fetchSeekingAlpha(ticker);
+    if (items.length > 0) { state.source = 'Seeking Alpha*'; return items; }
+  } catch (e) {
+    console.warn(`SeekingAlpha failed for ${ticker}:`, e.message);
+  }
+  return [];
+}
+
+async function fetchNewsForTickers(tickers) {
+  const results = [];
+  for (let i = 0; i < tickers.length; i++) {
+    const t = tickers[i];
+    if (state.mutedTickers.has(t)) continue;
+    try {
+      const items = await fetchNewsForTicker(t);
+      results.push(...items);
+    } catch {}
+    if (i < tickers.length - 1) {
+      await delay(CONFIG.API_STAGGER_MS);
+    }
+  }
+  return results;
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ============================================================
+   REFRESH CYCLE
+============================================================ */
+async function triggerRefresh() {
+  if (state.isLoading) return;
+  state.isLoading = true;
+  clearTimers();
+  setRefreshIcon(true);
+  document.getElementById('newsGrid').innerHTML =
+    '<div class="state-msg"><div class="spinner"></div><div>Fetching news&hellip;</div></div>';
+
+  const tickers = getAllTickers().filter(t => !state.mutedTickers.has(t));
+  try {
+    const newItems = await fetchNewsForTickers(tickers);
+    // Enrich with sentiment + alert info
+    const enriched = newItems.map(item => ({
+      ...item,
+      sentiment: scoreText(item.headline + ' ' + item.snippet),
+      alertFlag: isAlert(item.headline + ' ' + item.snippet),
+      alertKeys: matchedAlertKeywords(item.headline + ' ' + item.snippet),
+    }));
+    state.allNews = enriched;
+    applyFilters();
+    checkForNewAlerts(enriched);
+    updateStats(enriched);
+  } catch (e) {
+    console.error('Refresh error:', e);
+    document.getElementById('newsGrid').innerHTML =
+      '<div class="state-msg">&#x26A0; Failed to fetch news. Check your connection.</div>';
+  }
+
+  state.isLoading = false;
+  setRefreshIcon(false);
+  document.getElementById('statLastRefresh').textContent = new Date().toLocaleTimeString();
+  document.getElementById('statSource').textContent = state.source;
+  startCountdown();
+}
+
+function setRefreshIcon(loading) {
+  const icon = document.getElementById('refreshIcon');
+  if (loading) {
+    icon.style.display = 'inline-block';
+    icon.style.animation = 'spin .7s linear infinite';
+  } else {
+    icon.style.animation = '';
+  }
+}
+
+function startCountdown() {
+  state.nextRefresh = Date.now() + CONFIG.REFRESH_INTERVAL_MS;
+  state.countdownTimer = setInterval(() => {
+    const rem = Math.max(0, Math.ceil((state.nextRefresh - Date.now()) / 1000));
+    const m = Math.floor(rem / 60);
+    const s = String(rem % 60).padStart(2, '0');
+    document.getElementById('countdown').textContent = `(${m}:${s})`;
+    if (rem === 0) triggerRefresh();
+  }, 1000);
+}
+
+function clearTimers() {
+  clearInterval(state.refreshTimer);
+  clearInterval(state.countdownTimer);
+}
+
+/* ============================================================
+   FILTERS & RENDER
+============================================================ */
+function applyFilters() {
+  let items = [...state.allNews];
+
+  // Sector filter
+  if (state.activeSector !== 'all') {
+    const sec = CONFIG.SECTORS.find(s => s.id === state.activeSector);
+    if (sec) items = items.filter(n => sec.tickers.includes(n.ticker));
+  }
+
+  // Muted tickers
+  items = items.filter(n => !state.mutedTickers.has(n.ticker));
+
+  // Sentiment filter
+  if (state.sentimentFilter !== 'all') {
+    items = items.filter(n => n.sentiment === state.sentimentFilter);
+  }
+
+  // Alerts only
+  if (state.alertsOnly) {
+    items = items.filter(n => n.alertFlag);
+  }
+
+  // Sort
+  const order = document.getElementById('sortOrder')?.value || 'time';
+  if (order === 'time') {
+    items.sort((a, b) => b.time - a.time);
+  } else if (order === 'ticker') {
+    items.sort((a, b) => a.ticker.localeCompare(b.ticker) || b.time - a.time);
+  } else if (order === 'sentiment') {
+    const rank = { positive: 0, negative: 1, neutral: 2 };
+    items.sort((a, b) => (rank[a.sentiment] ?? 2) - (rank[b.sentiment] ?? 2) || b.time - a.time);
+  }
+
+  state.filteredNews = items;
+  renderNews(items);
+}
+
+function renderNews(items) {
+  const grid = document.getElementById('newsGrid');
+  if (items.length === 0) {
+    grid.innerHTML = '<div class="state-msg">No news found for current filters.</div>';
+    return;
+  }
+  grid.innerHTML = items.map(n => renderCard(n)).join('');
+}
+
+function renderCard(n) {
+  const sec = getSectorForTicker(n.ticker);
+  const sentCls = n.sentiment === 'positive' ? 'sentiment-pos' :
+                  n.sentiment === 'negative' ? 'sentiment-neg' : 'sentiment-neu';
+  const sentLbl = n.sentiment.charAt(0).toUpperCase() + n.sentiment.slice(1);
+  const keywords = n.alertKeys.slice(0, 3).map(k =>
+    `<span class="badge-keyword">${escHtml(k)}</span>`).join(' ');
+  const saAttrib = n.provider === 'seekingalpha'
+    ? `<span class="dot">·</span><a href="https://seekingalpha.com" target="_blank" rel="noopener" style="font-size:10px">SeekingAlpha ↗</a>` : '';
+
+  return `
+    <div class="news-card ${n.alertFlag ? 'alert-card' : ''}">
+      <div class="card-meta">
+        <span class="badge ${sec.cls}">${escHtml(n.ticker)}</span>
+        <span class="badge" style="background:#4b5563;font-size:10px">${escHtml(sec.label)}</span>
+        <span class="badge ${sentCls}">${sentLbl}</span>
+        ${n.alertFlag ? '<span class="badge badge-alert">&#x1F514; Alert</span>' : ''}
+        ${keywords}
+      </div>
+      <div class="card-headline">
+        <a href="${escHtml(n.url)}" target="_blank" rel="noopener">${escHtml(n.headline)}</a>
+      </div>
+      ${n.snippet ? `<div class="card-snippet">${escHtml(n.snippet)}</div>` : ''}
+      <div class="card-footer">
+        <span>${formatTime(n.time)}</span>
+        <span class="dot">·</span>
+        <span>${escHtml(n.source)}</span>
+        ${saAttrib}
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   STATS
+============================================================ */
+function updateStats(items) {
+  document.getElementById('statToday').textContent  = items.filter(n => isToday(n.time)).length;
+  document.getElementById('statAlerts').textContent = items.filter(n => n.alertFlag).length;
+  document.getElementById('statWatching').textContent =
+    getAllTickers().filter(t => !state.mutedTickers.has(t)).length;
+}
+
+/* ============================================================
+   ALERT BANNER + BROWSER TITLE
+============================================================ */
+function checkForNewAlerts(items) {
+  const newAlerts = items.filter(n => {
+    const id = articleId(n);
+    return n.alertFlag && !state.seenIds.has(id) && !state.dismissedAlerts.has(id);
+  });
+
+  // Mark all as seen
+  items.forEach(n => state.seenIds.add(articleId(n)));
+  // Prune seenIds to last 2000 to avoid localStorage bloat
+  if (state.seenIds.size > 2000) {
+    const arr = [...state.seenIds];
+    state.seenIds = new Set(arr.slice(arr.length - 2000));
+  }
+  saveLS(CONFIG.LS_SEEN_IDS, [...state.seenIds]);
+
+  const alertCount = items.filter(n => n.alertFlag).length;
+  document.title = alertCount > 0
+    ? `\uD83D\uDD14 (${alertCount}) Stock Alerts`
+    : 'Stock News Tracker';
+
+  if (newAlerts.length === 0) return;
+
+  // Show banner
+  const banner = document.getElementById('alertBanner');
+  const text   = document.getElementById('alertBannerText');
+  const tickers= [...new Set(newAlerts.map(n => n.ticker))].join(', ');
+  text.textContent = `${newAlerts.length} alert${newAlerts.length > 1 ? 's' : ''} for: ${tickers}`;
+  banner.classList.add('visible');
+
+  // Desktop notification
+  sendDesktopNotification(newAlerts);
+}
+
+function dismissAlertBanner() {
+  // Mark all current alert articles as dismissed so they don't re-trigger
+  state.filteredNews.filter(n => n.alertFlag).forEach(n => {
+    state.dismissedAlerts.add(articleId(n));
+  });
+  saveLS(CONFIG.LS_DISMISSED_ALERTS, [...state.dismissedAlerts]);
+  document.getElementById('alertBanner').classList.remove('visible');
+}
+
+/* ============================================================
+   DESKTOP NOTIFICATIONS
+============================================================ */
+function requestNotificationPermission() {
+  if (!('Notification' in window)) return;
+  if (loadLS(CONFIG.LS_NOTIF_ASKED, false)) return;
+  saveLS(CONFIG.LS_NOTIF_ASKED, true);
+  Notification.requestPermission().then(p => { state.notifPermission = p; });
+}
+
+function sendDesktopNotification(alerts) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const tickers = [...new Set(alerts.map(n => n.ticker))].join(', ');
+  const body    = alerts[0].headline.slice(0, 100) + (alerts.length > 1 ? ` (+${alerts.length-1} more)` : '');
+  new Notification(`\uD83D\uDD14 Stock Alert: ${tickers}`, { body, icon: '' });
+}
+
+/* ============================================================
+   UI ACTIONS
+============================================================ */
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next    = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  document.getElementById('themeBtn').textContent = next === 'dark' ? '☀' : '☾';
+  saveLS(CONFIG.LS_THEME, next);
+}
+
+function toggleAlertsOnly() {
+  state.alertsOnly = !state.alertsOnly;
+  const btn = document.getElementById('alertsOnlyBtn');
+  btn.classList.toggle('on', state.alertsOnly);
+  applyFilters();
+}
+
+function toggleConfig() {
+  const box = document.getElementById('configBox');
+  box.style.display = box.style.display === 'none' ? '' : 'none';
+}
+
+function toggleConfigBox() {
+  toggleConfig();
+}
+
+function saveApiKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  state.apiKey = val;
+  saveLS(CONFIG.LS_API_KEY, val);
+  if (val) {
+    document.getElementById('configBox').style.display = 'none';
+    triggerRefresh();
+  }
+}
+
+/* ============================================================
+   EXPORT CSV
+============================================================ */
+function exportCSV() {
+  if (state.filteredNews.length === 0) return;
+  const header = ['Ticker','Sector','Headline','Sentiment','Alert','Time','Source','URL'];
+  const rows   = state.filteredNews.map(n => {
+    const sec = getSectorForTicker(n.ticker);
+    return [
+      n.ticker, sec.label,
+      `"${n.headline.replace(/"/g,'""')}"`,
+      n.sentiment,
+      n.alertFlag ? 'YES' : '',
+      new Date(n.time > 1e12 ? n.time : n.time * 1000).toISOString(),
+      n.source,
+      n.url,
+    ].join(',');
+  });
+  const csv  = [header.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `stock-news-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ============================================================
+   WIRE UP FILTER CONTROLS
+============================================================ */
+document.getElementById('sentimentFilter').addEventListener('change', e => {
+  state.sentimentFilter = e.target.value;
+  applyFilters();
+});
+document.getElementById('sortOrder').addEventListener('change', e => {
+  state.sortOrder = e.target.value;
+  applyFilters();
+});
+
+/* ============================================================
+   BOOT
+============================================================ */
+init();
+</script>
+</body>
+</html>
